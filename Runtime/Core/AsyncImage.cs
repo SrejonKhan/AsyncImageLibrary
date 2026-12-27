@@ -126,8 +126,11 @@ namespace AsyncImageLibrary
         /// <param name="cb">Callback upon loaded. Overwrites OnLoad delegates.</param>
         public void Load(Action cb = null)
         {
-            onLoad = cb != null ? cb : onLoad;
+            Debug.Log("Start Of Load");
+            onLoad = cb ?? onLoad;
+            
             new ImageLoadSave().Load(this);
+            Debug.Log("End Of Load Image");
         }
 
         /// <summary>

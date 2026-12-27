@@ -86,13 +86,17 @@ namespace AsyncImageLibrary
 
         internal void GenerateTexture(AsyncImage asyncImage, Action onComplete)
         {
-            TextureFormat textureFormat = asyncImage.Bitmap.Info.ColorType == SKColorType.Rgba8888 ?
+            Debug.Log("Start of Generating Texture");
+            
+            var textureFormat = asyncImage.Bitmap.Info.ColorType == SKColorType.Rgba8888 ?
                 TextureFormat.RGBA32 : TextureFormat.BGRA32;
-            Texture2D texture = new Texture2D(asyncImage.Bitmap.Width, asyncImage.Bitmap.Height, textureFormat, false);
+            var texture = new Texture2D(asyncImage.Bitmap.Width, asyncImage.Bitmap.Height, textureFormat, false);
             texture.LoadRawTextureData(asyncImage.Bitmap.GetPixels(), asyncImage.Bitmap.RowBytes * asyncImage.Bitmap.Height);
             texture.Apply(false, !asyncImage.ShouldTextureBeReadable);
             asyncImage.Texture = texture;
             onComplete?.Invoke();
+            
+            Debug.Log("End of Generating Texture");
         }
 
         internal void Crop(AsyncImage asyncImage, Vector2 position, Vector2 targetDimension)
