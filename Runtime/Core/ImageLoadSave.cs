@@ -16,6 +16,8 @@ namespace AsyncImageLibrary
 
         internal void Load(AsyncImage asyncImage)
         {
+            Debug.Log("Start of Load Image from ImageLoadSave");
+            
             // Initialize Unity Main Thread for thread sensitive call
             UnityMainThread.Init();
             // Initialize Queuer if queueing is required
@@ -35,29 +37,40 @@ namespace AsyncImageLibrary
             {
                 ThreadPool.QueueUserWorkItem(cb => LoadBitmapFromBuffer(asyncImage));
             }
+            
+            Debug.Log("Start of Load Image from ImageLoadSave");
         }
 
-        void LoadBitmapFromBuffer(AsyncImage asyncImage)
+        private void LoadBitmapFromBuffer(AsyncImage asyncImage)
         {
-            SKBitmap bitmap = SKBitmap.Decode(asyncImage.Buffer);
+            Debug.Log("Start of LoadBitmapFromBuffer");
+            var bitmap = SKBitmap.Decode(asyncImage.Buffer);
+            
             // Process Bitmap
             ProcessBitmap(asyncImage, bitmap);
+            
+            Debug.Log("End of LoadBitmapFromBuffer");
         }
 
-        void LoadBitmapFromFileStream(AsyncImage asyncImage)
+        private void LoadBitmapFromFileStream(AsyncImage asyncImage)
         {
             // validate the file path
             if (asyncImage.IsPathValidated == null) 
                 ValidatePath(asyncImage);
-            if (!(bool)asyncImage.IsPathValidated)
+            
+            //if (!(bool)asyncImage.IsPathValidated) //Old Code need to restore after debug.
+            if (asyncImage.IsPathValidated != null && !(bool)asyncImage.IsPathValidated)
+            {
+                Debug.Log("Returning from LoadBitmapFromFileStream()");
                 return;
+            }
 
             var input = File.OpenRead(asyncImage.Path);
             var inputStream = new SKManagedStream(input);
             var encodedOrigin = ReadOrigin(asyncImage.Path);
 
             // Decode Bitmap
-            SKBitmap bitmap = SKBitmap.Decode(inputStream);
+            var bitmap = SKBitmap.Decode(inputStream);
             bitmap = ChangeOrientation(bitmap, encodedOrigin);
 
             // Process Bitmap
@@ -67,30 +80,35 @@ namespace AsyncImageLibrary
             inputStream.Dispose();
         }
 
-        IEnumerator LoadBufferUwr(AsyncImage asyncImage)
+        private IEnumerator LoadBufferUwr(AsyncImage asyncImage)
         {
             // check if remote image exist by sending a HEAD req
             yield return DryUwrValidatePath(asyncImage);
-            if (!(bool)asyncImage.IsPathValidated)
-                yield break;
-
-            using (UnityWebRequest uwr = UnityWebRequestTexture.GetTexture(asyncImage.Path))
+            
+            //if (!(bool)asyncImage.IsPathValidated) Old Code, Need to restore after debug.
+            
+            if (asyncImage.IsPathValidated != null && !(bool)asyncImage.IsPathValidated)
             {
-                yield return uwr.SendWebRequest();
-
-                if (uwr.result == UnityWebRequest.Result.ConnectionError || uwr.result == UnityWebRequest.Result.DataProcessingError)
-                {
-                    Debug.LogError(uwr.error);
-                    yield break;
-                }
-
-                asyncImage.Buffer = uwr.downloadHandler.data;
-                ThreadPool.QueueUserWorkItem(cb => LoadBitmapFromBuffer(asyncImage));
+                Debug.LogWarning("Yielding...");
+                yield break;
             }
+
+            using var uwr = UnityWebRequestTexture.GetTexture(asyncImage.Path);
+            yield return uwr.SendWebRequest();
+
+            if (uwr.result is UnityWebRequest.Result.ConnectionError or UnityWebRequest.Result.DataProcessingError)
+            {
+                Debug.LogError(uwr.error);
+                yield break;
+            }
+
+            asyncImage.Buffer = uwr.downloadHandler.data;
+            ThreadPool.QueueUserWorkItem(cb => LoadBitmapFromBuffer(asyncImage));
         }
 
         void ProcessBitmap(AsyncImage asyncImage, SKBitmap bitmap)
         {
+            Debug.Log("Start of ProcessBitmap");
             asyncImage.Bitmap = bitmap;
 
             // Execute queued process
@@ -107,7 +125,7 @@ namespace AsyncImageLibrary
             asyncImage.isExecutingQueuedProcess = false;
 
             // Flip image
-            SKBitmap flippedBitmap = FlipBitmap(asyncImage.Bitmap);
+            var flippedBitmap = FlipBitmap(asyncImage.Bitmap);
 
             asyncImage.Bitmap = flippedBitmap;
             asyncImage.Width = bitmap.Width;
@@ -126,6 +144,8 @@ namespace AsyncImageLibrary
 
             if (asyncImage.OnLoad != null)
                 UnityMainThread.Execute(asyncImage.OnLoad);
+            
+            Debug.Log("End of ProcessBitmap");
         }
 
         SKBitmap FlipBitmap(SKBitmap bitmap)
