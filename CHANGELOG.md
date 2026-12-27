@@ -1,5 +1,7 @@
+## [0.3.6] - 26-12-2026
+- Debug Code Added
 ## [0.3.5] - 10-10-2026
-
+- Debug Code Added
 ### Changed
 
 - Package re-imported
