@@ -25,13 +25,13 @@ namespace AsyncImageLibrary
             // Setup Threadpool for current environment
             ThreadPool.SetMaxThreads(Environment.ProcessorCount, Environment.ProcessorCount);
             // Load Bitmap
-            Debug.Log("if (!string.IsNullOrEmpty(asyncImage.Path))");
+            Debug.Log($"if (!string.IsNullOrEmpty(asyncImage.Path))");
             if (!string.IsNullOrEmpty(asyncImage.Path))
             {
                 // android / remote file
                 if (asyncImage.Path.Contains("://") || asyncImage.Path.Contains(":///"))
                 {
-                    Debug.Log("If from Load");
+                    Debug.Log($"If from Load, path: {asyncImage.Path}");
                     StaticCoroutine.StartCoroutine(LoadBufferUwr(asyncImage));
                 }
                 else
@@ -96,9 +96,7 @@ namespace AsyncImageLibrary
             // check if remote image exist by sending a HEAD req
             yield return DryUwrValidatePath(asyncImage);
             
-            //if (!(bool)asyncImage.IsPathValidated) Old Code, Need to restore after debug.
-            
-            if (asyncImage.IsPathValidated != null && !(bool)asyncImage.IsPathValidated)
+            if (!(bool)asyncImage.IsPathValidated)
             {
                 Debug.Log("Yielding...");
                 yield break;
@@ -329,7 +327,8 @@ namespace AsyncImageLibrary
         private IEnumerator DryUwrValidatePath(AsyncImage asyncImage)
         {
             // check if remote image exist by sending a HEAD req
-            using (UnityWebRequest headReq = UnityWebRequest.Head(asyncImage.Path))
+            Debug.Log($"DryUwrValidatePath: {asyncImage.Path}");
+            using (var headReq = UnityWebRequest.Head(asyncImage.Path))
             {
                 yield return headReq.SendWebRequest();
 
@@ -337,6 +336,7 @@ namespace AsyncImageLibrary
                 {
                     asyncImage.IsPathValidated = false;
                     asyncImage.OnPathValidation?.Invoke(false);
+                    Debug.Log($"HeadReq Code {headReq.responseCode}");
                     yield break;
                 }
             }

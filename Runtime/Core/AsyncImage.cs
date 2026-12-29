@@ -172,13 +172,13 @@ namespace AsyncImageLibrary
             );
         }
 
-        /// <summary>
-        /// Draw Text on Bitmap
-        /// </summary>
-        /// <param name="text">Text to Draw</param>
-        /// <param name="position">Position in Bitmap</param>
-        /// <param name="paint">SKPaint for Styling</param>
-        /// <param name="onComplete">Callback upon DrawText completes.</param>
+        // /// <summary>
+        // /// Draw Text on Bitmap
+        // /// </summary>
+        // /// <param name="text">Text to Draw</param>
+        // /// <param name="position">Position in Bitmap</param>
+        // /// <param name="paint">SKPaint for Styling</param>
+        // /// <param name="onComplete">Callback upon DrawText completes.</param>
         // public void DrawText(string text, Vector2 position, SKPaint paint, Action onComplete = null)
         // {
         //     if(paint == null)
