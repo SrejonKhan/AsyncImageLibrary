@@ -1,3 +1,8 @@
+## [0.3.8] - 30-12-2026
+
+### Changed
+- Debug Code Added
+
 ## [0.3.7] - 30-12-2026
 
 ### Changed
