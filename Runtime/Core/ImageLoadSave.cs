@@ -324,24 +324,50 @@ namespace AsyncImageLibrary
             asyncImage.OnPathValidation?.Invoke(true);
         }
 
+        // private IEnumerator DryUwrValidatePath(AsyncImage asyncImage)
+        // {
+        //     // check if remote image exist by sending a HEAD req
+        //     Debug.Log($"DryUwrValidatePath: {asyncImage.Path}");
+        //     using (var headReq = UnityWebRequest.Head(asyncImage.Path))
+        //     {
+        //         yield return headReq.SendWebRequest();
+        //
+        //         if (!(headReq.responseCode >= 200 && headReq.responseCode < 300))
+        //         {
+        //             asyncImage.IsPathValidated = false;
+        //             asyncImage.OnPathValidation?.Invoke(false);
+        //             Debug.Log($"HeadReq Code {headReq.responseCode}");
+        //             yield break;
+        //         }
+        //     }
+        //     asyncImage.IsPathValidated = true;
+        //     asyncImage.OnPathValidation?.Invoke(true);
+        // }
+        
         private IEnumerator DryUwrValidatePath(AsyncImage asyncImage)
         {
-            // check if remote image exist by sending a HEAD req
             Debug.Log($"DryUwrValidatePath: {asyncImage.Path}");
-            using (var headReq = UnityWebRequest.Head(asyncImage.Path))
-            {
-                yield return headReq.SendWebRequest();
 
-                if (!(headReq.responseCode >= 200 && headReq.responseCode < 300))
-                {
-                    asyncImage.IsPathValidated = false;
-                    asyncImage.OnPathValidation?.Invoke(false);
-                    Debug.Log($"HeadReq Code {headReq.responseCode}");
-                    yield break;
-                }
+            using var headReq = UnityWebRequest.Head(asyncImage.Path);
+
+            yield return headReq.SendWebRequest();
+
+            bool isValid = headReq.result == UnityWebRequest.Result.Success
+                           && headReq.responseCode is >= 200 and < 300;
+
+            asyncImage.IsPathValidated = isValid;
+            asyncImage.OnPathValidation?.Invoke(isValid);
+
+            if (!isValid)
+            {
+                Debug.LogError(
+                    $"HEAD request failed.\n" +
+                    $"URL: {asyncImage.Path}\n" +
+                    $"Response Code: {headReq.responseCode}\n" +
+                    $"Result: {headReq.result}\n" +
+                    $"Error: {headReq.error}"
+                );
             }
-            asyncImage.IsPathValidated = true;
-            asyncImage.OnPathValidation?.Invoke(true);
         }
     }
 }
