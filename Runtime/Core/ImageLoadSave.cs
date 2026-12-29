@@ -25,13 +25,20 @@ namespace AsyncImageLibrary
             // Setup Threadpool for current environment
             ThreadPool.SetMaxThreads(Environment.ProcessorCount, Environment.ProcessorCount);
             // Load Bitmap
+            Debug.Log("if (!string.IsNullOrEmpty(asyncImage.Path))");
             if (!string.IsNullOrEmpty(asyncImage.Path))
             {
                 // android / remote file
                 if (asyncImage.Path.Contains("://") || asyncImage.Path.Contains(":///"))
+                {
+                    Debug.Log("If from Load");
                     StaticCoroutine.StartCoroutine(LoadBufferUwr(asyncImage));
+                }
                 else
+                {
+                    Debug.Log("Else from Load()");
                     ThreadPool.QueueUserWorkItem(cb => LoadBitmapFromFileStream(asyncImage));
+                }
             }
             else if (asyncImage.Buffer != null)
             {
@@ -43,8 +50,9 @@ namespace AsyncImageLibrary
 
         private void LoadBitmapFromBuffer(AsyncImage asyncImage)
         {
-            Debug.Log("Start of LoadBitmapFromBuffer");
             var bitmap = SKBitmap.Decode(asyncImage.Buffer);
+            
+            Debug.Log($"Start of LoadBitmapFromBuffer, bitmap = {bitmap == null}, asyncImage = {asyncImage == null}");
             
             // Process Bitmap
             ProcessBitmap(asyncImage, bitmap);
@@ -55,6 +63,7 @@ namespace AsyncImageLibrary
         private void LoadBitmapFromFileStream(AsyncImage asyncImage)
         {
             // validate the file path
+            Debug.Log("Start of LoadBitmapFromFilePath");
             if (asyncImage.IsPathValidated == null) 
                 ValidatePath(asyncImage);
             
@@ -78,6 +87,8 @@ namespace AsyncImageLibrary
 
             input.Dispose();
             inputStream.Dispose();
+            
+            Debug.Log("End of LoadBitmapFromFilePath");
         }
 
         private IEnumerator LoadBufferUwr(AsyncImage asyncImage)
@@ -89,7 +100,7 @@ namespace AsyncImageLibrary
             
             if (asyncImage.IsPathValidated != null && !(bool)asyncImage.IsPathValidated)
             {
-                Debug.LogWarning("Yielding...");
+                Debug.Log("Yielding...");
                 yield break;
             }
 
@@ -104,11 +115,12 @@ namespace AsyncImageLibrary
 
             asyncImage.Buffer = uwr.downloadHandler.data;
             ThreadPool.QueueUserWorkItem(cb => LoadBitmapFromBuffer(asyncImage));
+            Debug.Log("End of Load Buffer");
         }
 
         void ProcessBitmap(AsyncImage asyncImage, SKBitmap bitmap)
         {
-            Debug.Log("Start of ProcessBitmap");
+            Debug.Log($"Start of ProcessBitmap, asyncImage = {asyncImage == null}, bitmap = {bitmap == null}");
             asyncImage.Bitmap = bitmap;
 
             // Execute queued process
@@ -150,14 +162,14 @@ namespace AsyncImageLibrary
 
         SKBitmap FlipBitmap(SKBitmap bitmap)
         {
-            SKBitmap flippedBitmap = new SKBitmap(bitmap.Width, bitmap.Height);
+            var flippedBitmap = new SKBitmap(bitmap.Width, bitmap.Height);
 
-            using (SKCanvas c = new SKCanvas(flippedBitmap))
-            {
-                c.Clear();
-                c.Scale(1, -1, 0, bitmap.Height / 2);
-                c.DrawBitmap(bitmap, new SKPoint());
-            }
+            using var c = new SKCanvas(flippedBitmap);
+            c.Clear();
+            c.Scale(1, -1, 0, bitmap.Height / 2);
+            c.DrawBitmap(bitmap, new SKPoint());
+            
+            Debug.Log($"FlipBitmap is {flippedBitmap == null}");
             return flippedBitmap;
         }
 
