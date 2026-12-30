@@ -346,14 +346,17 @@ namespace AsyncImageLibrary
         
         private IEnumerator DryUwrValidatePath(AsyncImage asyncImage)
         {
-            Debug.Log($"DryUwrValidatePath: {asyncImage.Path}");
+            using var request = UnityWebRequest.Get(asyncImage.Path);
 
-            using var headReq = UnityWebRequest.Head(asyncImage.Path);
+            // Download only enough data to validate the resource.
+            request.downloadHandler = new DownloadHandlerBuffer();
 
-            yield return headReq.SendWebRequest();
+            yield return request.SendWebRequest();
 
-            bool isValid = headReq.result == UnityWebRequest.Result.Success
-                           && headReq.responseCode is >= 200 and < 300;
+            bool isValid =
+                request.result == UnityWebRequest.Result.Success &&
+                (request.responseCode == 200 ||
+                 request.responseCode == 206);
 
             asyncImage.IsPathValidated = isValid;
             asyncImage.OnPathValidation?.Invoke(isValid);
@@ -361,11 +364,11 @@ namespace AsyncImageLibrary
             if (!isValid)
             {
                 Debug.LogError(
-                    $"HEAD request failed.\n" +
+                    $"GET request failed.\n" +
                     $"URL: {asyncImage.Path}\n" +
-                    $"Response Code: {headReq.responseCode}\n" +
-                    $"Result: {headReq.result}\n" +
-                    $"Error: {headReq.error}"
+                    $"Response Code: {request.responseCode}\n" +
+                    $"Result: {request.result}\n" +
+                    $"Error: {request.error}"
                 );
             }
         }
