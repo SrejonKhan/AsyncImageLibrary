@@ -1,4 +1,9 @@
-## [0.3.8] - 30-12-2026
+## [0.3.10] - 30-12-2026
+
+### Changed
+- Download issue from Steaming Assets folder is fixed
+
+## [0.3.9] - 30-12-2026
 
 ### Changed
 - Debug Code Added
